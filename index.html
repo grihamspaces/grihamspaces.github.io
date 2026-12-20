@@ -220,6 +220,11 @@ button.row{width:100%;text-align:left;background:#fff}
 /* gap fix (2026-12-20) — Home Solution aur Ghar Ki Kahani ke beech saans */
 #decor{padding-bottom:36px}
 #kahani{padding-top:36px}
+.card .ph{position:relative}
+.oos-tag{position:absolute;top:10px;left:10px;z-index:2;background:#b3261e;color:#fff;font-size:12px;font-weight:800;letter-spacing:.04em;padding:5px 11px;border-radius:99px;box-shadow:0 4px 14px rgba(179,38,30,.35)}
+.card.oos .ph img{filter:grayscale(.85);opacity:.55}
+.oos-banner{margin:14px 18px 0;background:#fdecea;color:#8c1d18;border:1px solid #f3c6c2;font-weight:700;font-size:14.5px;padding:11px 14px;border-radius:12px}
+.sres .oos-mini{color:#b3261e;font-weight:800}
 </style>
 </head>
 <body>
@@ -335,6 +340,9 @@ document.getElementById("ticker").innerHTML=(offers.map(o=>"<span>"+o+"</span>")
 let view="home",cat=null,fBrand=new Set(),fMirror="any",fColour="",fSearch="",fSort="pop";
 /* landing par sirf top model — baaki category ke andar */
 const TOP={wardrobes:["massif","joyce","milford"],"steel-almari":["godrej-slimline","godrej-storwel-m2","godrej-wardrobe-h1"],beds:["juno","godrej-hannah","godrej-irene"],cabinets:["helios"],mandir:["hc-helios-lotus-mandir", "hc-helios-mandir", "hc-helios-om-mandir"],"dressing-tables":["kosmo-adore-dressing", "kosmo-akira-dressing", "kosmo-alina-dressing"]};
+/* Out of Stock: Gyan kisi model ko out of stock bole to uski id is list mein jodo (jaise "juno"), stock wapas aaye to id hata do. Tag card, product page aur search teeno jagah apne aap dikhega. */
+const OUT_OF_STOCK=new Set([]);
+const isOOS=m=>!!m.oos||OUT_OF_STOCK.has(m.id);
 const catsEl=document.getElementById("cats");
 CATS.forEach(([id,label])=>{const b=document.createElement("button");b.className="pill";b.textContent=label;b.dataset.cat=id;b.setAttribute("aria-pressed","false");b.onclick=()=>goCat(id);catsEl.appendChild(b)});
 function goCat(id){view=id;cat=id;if(location.hash!=="#cat/"+id)history.pushState(null,"","#cat/"+id);render();document.getElementById("catalogue").scrollIntoView({behavior:"smooth"})}
@@ -346,8 +354,8 @@ function cardHTML(m,vs){
   const v=vs.reduce((a,b)=>a.p<b.p?a:b),g=gsp(v.p,m);
   const doors=[...new Set(m.variants.map(x=>x.d).filter(Boolean))].sort();
   const opt=doors.length?doors.join("/")+" door · "+m.variants.length+" options":m.variants[0].c;
-  return `<button class="card" data-id="${m.id}" aria-label="${esc(m.brand+" "+m.name)} kholo">
-    <div class="ph"><img loading="lazy" decoding="async" src="${esc(v.imgs[0])}" alt="${esc(m.brand+" "+m.name)}"></div>
+  return `<button class="card${isOOS(m)?" oos":""}" data-id="${m.id}" aria-label="${esc(m.brand+" "+m.name)}${isOOS(m)?", Out of Stock":""} kholo">
+    <div class="ph">${isOOS(m)?'<span class="oos-tag">Out of Stock</span>':""}<img loading="lazy" decoding="async" src="${esc(v.imgs[0])}" alt="${esc(m.brand+" "+m.name)}"></div>
     <div class="bd"><div class="br">${esc(m.brand)}</div><h3>${esc(m.name)}</h3><div class="opt">${esc(opt)}</div>
     <div class="pr"><b>${inr(g)}</b> se shuru · <s>${inr(v.p)}</s></div>
     <span class="save">${inr(v.p-g)} bachat (${off(m)}% kam)</span></div></button>`;
@@ -442,13 +450,14 @@ function chipGroup(title,key,vals,fmt){
   return `<div class="opt-g"><h4>${title}</h4><div class="chips">${vals.map(v=>`<button class="chip" aria-pressed="${sel[key]===v}" data-k="${key}" data-v="${esc(v)}">${esc(fmt(v))}</button>`).join("")}</div></div>`;
 }
 function drawSheet(keepScroll){
-  const st=sheet.scrollTop,v=curVar(),g=gsp(v.p,cur);
+  const st=sheet.scrollTop,v=curVar(),g=gsp(v.p,cur),oos=isOOS(cur);
   const doors=[...new Set(cur.variants.map(x=>x.d))].sort();
   const colours=[...new Set(cur.variants.map(x=>x.c))];
   const mirrors=[...new Set(cur.variants.map(x=>x.m))];
   const label=`${cur.brand} ${cur.name}${v.d?" "+v.d+" Door":""} (${v.c}${v.m?", Mirror":""})`;
   sheet.innerHTML=`<div class="sheet-in">
   <div class="sheet-top"><div class="t">${esc(cur.name)}<small>${esc(cur.brand)}</small></div><button class="x" data-close aria-label="Band karo">✕</button></div>
+  ${oos?'<div class="oos-banner">Out of Stock — abhi uplabdh nahi hai. Stock aane ki khabar ke liye WhatsApp karo.</div>':""}
   <div class="gal" id="gal">${v.imgs.map((s,i)=>`<figure><img ${i?"loading='lazy'":""} decoding="async" src="${esc(s)}" alt="${esc(label)} photo ${i+1}"></figure>`).join("")}</div>
   <div class="gal-meta"><span>Andar-bahar, har angle</span><span class="dots" id="dots">${v.imgs.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</span><span id="gcount">1 / ${v.imgs.length}</span></div>
   <div class="thumbs">${v.imgs.map((s,i)=>`<button class="${i?"":"on"}" data-i="${i}" aria-label="Photo ${i+1} dekho"><img loading="lazy" src="${esc(s)}" alt=""></button>`).join("")}</div>
@@ -460,7 +469,7 @@ function drawSheet(keepScroll){
   <div class="spec"><b>${esc(label)}</b><br>${esc(v.spec)}</div>
   <p class="emi-note"><span class="dot"></span><b>EMI uplabdh hai</b> Bajaj Finance ke through. Christmas–New Year offer mein GSP par up to 15% OFF.</p>
   <div class="buybar"><div class="p"><s>Online ${inr(v.p)}</s><b>${inr(g)}</b><span class="sv">${inr(v.p-g)} bachat (${off(cur)}% kam)</span></div>
-  <a class="btn" target="_blank" rel="noopener" href="https://wa.me/918969343308?text=${encodeURIComponent("Namaste, mujhe "+label+" chahiye. Griham Spaces Price "+inr(g)+" dikha hai.")}">WhatsApp par poochho</a></div>
+  <a class="btn" target="_blank" rel="noopener" href="https://wa.me/918969343308?text=${encodeURIComponent(oos?"Namaste, "+label+" stock mein aaye to bata dijiyega.":"Namaste, mujhe "+label+" chahiye. Griham Spaces Price "+inr(g)+" dikha hai.")}">${oos?"Stock aane par batao":"WhatsApp par poochho"}</a></div>
   </div>`;
   sheet.querySelector("[data-close]").onclick=()=>dlg.close();
   sheet.querySelectorAll(".chip").forEach(ch=>ch.onclick=()=>{let val=ch.dataset.v;if(ch.dataset.k==="d")val=+val;if(ch.dataset.k==="m")val=val==="true";pick(ch.dataset.k,val)});
@@ -488,7 +497,7 @@ function sShow(){
   if(!hits.length){srEl.innerHTML='<div class="none">Ye naam nahi mila — WhatsApp par naam bhej do.</div>';srEl.hidden=false;return}
   srEl.innerHTML=hits.slice(0,8).map(m=>{
     const v=m.variants.reduce((a,b)=>a.p<b.p?a:b),g=gsp(v.p,m);
-    return `<button data-id="${m.id}"><img loading="lazy" decoding="async" src="${esc(v.imgs[0])}" alt=""><span><span class="sn">${esc(m.name)}</span><br><span class="sb">${esc(m.brand)} · ${esc(catLabel(m.cat))}</span></span><span class="sp"><b>${inr(g)}</b><s>${inr(v.p)}</s></span></button>`;
+    return `<button data-id="${m.id}"><img loading="lazy" decoding="async" src="${esc(v.imgs[0])}" alt=""><span><span class="sn">${esc(m.name)}</span><br><span class="sb">${esc(m.brand)} · ${esc(catLabel(m.cat))}${isOOS(m)?' · <span class="oos-mini">Out of Stock</span>':""}</span></span><span class="sp"><b>${inr(g)}</b><s>${inr(v.p)}</s></span></button>`;
   }).join("")+(hits.length>8?`<button class="all" id="sAll">Saare ${hits.length} result dekho →</button>`:"");
   srEl.hidden=false;
   srEl.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{sHide();openProduct(b.dataset.id)});
