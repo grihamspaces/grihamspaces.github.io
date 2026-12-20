@@ -85,6 +85,21 @@ section{padding:64px 0 8px}
 .card .pr b{font-size:18px;letter-spacing:-.02em}
 .card .pr s{color:var(--mut);font-size:13px}
 .card .save{display:inline-block;margin-top:6px;background:#f3ead3;color:#7a5c14;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px}
+#catalogue{scroll-margin-top:66px}
+.cat-sec{margin-bottom:40px}
+.cat-head{display:flex;align-items:center;gap:10px;margin:0 2px 14px}
+.cat-head h3{font-size:clamp(22px,5vw,30px);letter-spacing:-.025em;font-weight:800}
+.cat-head span{color:var(--mut);font-size:13.5px}
+.cat-head button{margin-left:auto;flex:none;color:var(--navy);font-weight:700;font-size:14.5px;min-height:44px;padding:8px 2px}
+.more-card{background:var(--navy);color:#fff;border-radius:var(--r);text-align:left;width:100%;min-height:100%;padding:22px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;box-shadow:0 2px 14px rgba(10,31,68,.12);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.more-card:hover{transform:translateY(-4px);box-shadow:0 16px 36px rgba(10,31,68,.2)}
+.more-card .arr{font-size:36px;line-height:1;color:var(--gold2);margin-bottom:auto}
+.more-card b{font-size:19px;letter-spacing:-.02em}
+.more-card span{opacity:.75;font-size:13.5px}
+.back-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 2px;font-weight:700;color:var(--navy);font-size:15px;margin-bottom:6px}
+.brandbar{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 16px;scrollbar-width:none}
+.brandbar::-webkit-scrollbar{display:none}
+.brandbar .chip{flex:none}
 .empty{grid-column:1/-1;text-align:center;padding:56px 20px;background:#fff;border-radius:var(--r);color:var(--mut)}
 .empty b{color:var(--ink);display:block;font-size:19px;margin-bottom:6px}
 .empty a{color:var(--navy);font-weight:700}
@@ -186,12 +201,14 @@ dialog[open]{display:flex}
 </header>
 
 <section id="catalogue" class="wrap">
-<div class="sec-head reveal"><h2>Catalogue</h2><p>Model chuno, andar saare options — door, colour, mirror, size.</p></div>
+<button class="back-btn" id="backBtn" hidden>← Saara catalogue</button>
+<div class="sec-head reveal"><h2 id="catH2">Catalogue</h2><p id="catSub">Top model pehle. Category par click karo, andar saare model brand ke hisaab se.</p></div>
 <div class="catbar">
 <div class="pills" id="cats" role="group" aria-label="Categories"></div>
-<button class="filter-btn" id="openFilter" aria-haspopup="dialog">Filter <span class="n" id="fCount"></span></button>
+<button class="filter-btn" id="openFilter" aria-haspopup="dialog" hidden>Filter <span class="n" id="fCount"></span></button>
 </div>
-<p id="resultCount" aria-live="polite" style="color:var(--mut);font-size:13.5px;margin:-8px 0 14px"></p><div class="grid" id="grid"></div>
+<div class="brandbar" id="brandbar" role="group" aria-label="Brand chuno" hidden></div>
+<p id="resultCount" aria-live="polite" style="color:var(--mut);font-size:13.5px;margin:-8px 0 14px"></p><div id="catBody"></div>
 </section>
 
 <section id="decor" class="wrap">
@@ -258,29 +275,80 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const offers=["<b>Offers:</b> Christmas se New Year tak — Griham Spaces Price par up to 15% OFF","<span class='dot'></span><b>EMI uplabdh hai</b> Bajaj Finance ke through","Har product online daam se <b>15% kam</b>"];
 document.getElementById("ticker").innerHTML=(offers.map(o=>"<span>"+o+"</span>").join("")).repeat(2);
 /* state */
-let cat="wardrobes",fBrand=new Set(),fMirror="any",fColour="",fSearch="",fSort="pop";
+let view="home",cat=null,fBrand=new Set(),fMirror="any",fColour="",fSearch="",fSort="pop";
+/* landing par sirf top model — baaki category ke andar */
+const TOP={wardrobes:["massif","joyce","milford"],beds:["juno","godrej-hannah","godrej-irene"],cabinets:["helios"]};
 const catsEl=document.getElementById("cats");
-CATS.forEach(([id,label])=>{const b=document.createElement("button");b.className="pill";b.textContent=label;b.setAttribute("aria-pressed",id===cat);b.onclick=()=>{cat=id;[...catsEl.children].forEach(x=>x.setAttribute("aria-pressed",x===b));render()};catsEl.appendChild(b)});
+CATS.forEach(([id,label])=>{const b=document.createElement("button");b.className="pill";b.textContent=label;b.dataset.cat=id;b.setAttribute("aria-pressed","false");b.onclick=()=>goCat(id);catsEl.appendChild(b)});
+function goCat(id){view=id;cat=id;if(location.hash!=="#cat/"+id)history.pushState(null,"","#cat/"+id);render();document.getElementById("catalogue").scrollIntoView({behavior:"smooth"})}
+function goHome(){view="home";cat=null;history.pushState(null,"","#catalogue");render();document.getElementById("catalogue").scrollIntoView({behavior:"smooth"})}
+document.getElementById("backBtn").onclick=goHome;
+window.addEventListener("hashchange",()=>{const h=location.hash;if(h.startsWith("#cat/")){const id=h.slice(5);if(CATS.some(c=>c[0]===id)){view=id;cat=id;render()}}else if(h==="#catalogue"||h===""){view="home";cat=null;render()}});
 function matchVars(m){return m.variants.filter(v=>(fMirror==="any"||String(v.m)===fMirror)&&(!fColour||v.c===fColour))}
+function cardHTML(m,vs){
+  const v=vs.reduce((a,b)=>a.p<b.p?a:b),g=gsp(v.p);
+  const doors=[...new Set(m.variants.map(x=>x.d).filter(Boolean))].sort();
+  const opt=doors.length?doors.join("/")+" door · "+m.variants.length+" options":m.variants[0].c;
+  return `<button class="card" data-id="${m.id}" aria-label="${esc(m.brand+" "+m.name)} kholo">
+    <div class="ph"><img loading="lazy" decoding="async" src="${esc(v.imgs[0])}" alt="${esc(m.brand+" "+m.name)}"></div>
+    <div class="bd"><div class="br">${esc(m.brand)}</div><h3>${esc(m.name)}</h3><div class="opt">${esc(opt)}</div>
+    <div class="pr"><b>${inr(g)}</b> se shuru · <s>${inr(v.p)}</s></div>
+    <span class="save">${inr(v.p-g)} bachat (15% kam)</span></div></button>`;
+}
+function bindCards(el){
+  el.querySelectorAll(".card").forEach(c=>c.onclick=()=>openProduct(c.dataset.id));
+  el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>goCat(b.dataset.go));
+}
+function syncBrandChips(){document.querySelectorAll("#fBrands .chip").forEach(x=>x.setAttribute("aria-pressed",fBrand.has(x.dataset.b)))}
 function render(){
-  let list=MODELS.filter(m=>m.cat===cat&&(!fBrand.size||fBrand.has(m.brand))&&(!fSearch||(m.brand+" "+m.name).toLowerCase().includes(fSearch)));
+  const body=document.getElementById("catBody"),h2=document.getElementById("catH2"),sub=document.getElementById("catSub");
+  const back=document.getElementById("backBtn"),fbtn=document.getElementById("openFilter"),bbar=document.getElementById("brandbar");
+  [...catsEl.children].forEach(x=>x.setAttribute("aria-pressed",x.dataset.cat===view));
+  const n=fBrand.size+(fMirror!=="any"?1:0)+(fColour?1:0)+(fSearch?1:0);
+  const fc=document.getElementById("fCount");fc.textContent=n;fc.style.display=n?"inline-block":"none";
+  syncBrandChips();
+  if(view==="home"){
+    back.hidden=true;fbtn.hidden=true;bbar.hidden=true;
+    h2.textContent="Catalogue";sub.textContent="Top model pehle. Category par click karo, andar saare model brand ke hisaab se.";
+    document.getElementById("resultCount").textContent="";
+    body.innerHTML=CATS.map(([id,label])=>{
+      const all=MODELS.filter(m=>m.cat===id);if(!all.length)return "";
+      const topIds=TOP[id]||[];
+      let top=topIds.map(t=>all.find(m=>m.id===t)).filter(Boolean);
+      for(const m of all){if(top.length>=3)break;if(!top.includes(m))top.push(m)}
+      const minG=gsp(Math.min(...all.flatMap(m=>m.variants.map(v=>v.p))));
+      const brands=[...new Set(all.map(m=>m.brand))].join(" · ");
+      return `<div class="cat-sec">
+        <div class="cat-head"><h3>${esc(label)}</h3><span>${all.length} model · ${inr(minG)} se shuru</span><button data-go="${id}" aria-label="Saare ${esc(label)} dekho">Saare dekho →</button></div>
+        <div class="grid">${top.map(m=>cardHTML(m,m.variants)).join("")}
+        <button class="more-card" data-go="${id}" aria-label="Saare ${esc(label)} dekho"><span class="arr">→</span><b>Saare ${esc(label)}</b><span>${all.length} model · ${esc(brands)}</span></button>
+        </div></div>`;
+    }).join("");
+    bindCards(body);return;
+  }
+  /* category ke andar — poori category, brand-wise segregate */
+  const label=(CATS.find(c=>c[0]===cat)||[])[1]||"Catalogue";
+  const inCat=MODELS.filter(m=>m.cat===cat);
+  back.hidden=false;fbtn.hidden=false;
+  h2.textContent=label;sub.textContent=inCat.length?inCat.length+" model — brand chuno, ya Filter se colour, mirror, daam set karo.":"";
+  const catBrands=[...new Set(inCat.map(m=>m.brand))];
+  bbar.hidden=catBrands.length<2;
+  bbar.innerHTML=[["","Sab brand"],...catBrands.map(b=>[b,b])].map(([v,l])=>`<button class="chip" aria-pressed="${v?fBrand.size===1&&fBrand.has(v):!fBrand.size}" data-brand="${esc(v)}">${esc(l)}</button>`).join("");
+  bbar.querySelectorAll(".chip").forEach(ch=>ch.onclick=()=>{fBrand=ch.dataset.brand?new Set([ch.dataset.brand]):new Set();render()});
+  let list=inCat.filter(m=>(!fBrand.size||fBrand.has(m.brand))&&(!fSearch||(m.brand+" "+m.name).toLowerCase().includes(fSearch)));
   list=list.map(m=>({m,vs:matchVars(m)})).filter(x=>x.vs.length);
   if(fSort==="low")list.sort((a,b)=>Math.min(...a.vs.map(v=>v.p))-Math.min(...b.vs.map(v=>v.p)));
   if(fSort==="high")list.sort((a,b)=>Math.max(...b.vs.map(v=>v.p))-Math.max(...a.vs.map(v=>v.p)));
-  const grid=document.getElementById("grid");document.getElementById("resultCount").textContent=list.length?list.length+" model dikh rahe hain":"";
-  if(!list.length){const cl=(CATS.find(c=>c[0]===cat)||[])[1]||'furniture';grid.innerHTML='<div class="empty"><b>'+cl+' catalogue jald aa raha hai.</b>Jo chahiye, naam WhatsApp par bhej do — daam wahin mil jayega.<br><br><a href="https://wa.me/918969343308?text='+encodeURIComponent('Namaste, mujhe '+cl+' chahiye.')+'" target="_blank" rel="noopener">WhatsApp karo ›</a></div>';return}
-  grid.innerHTML=list.map(({m,vs})=>{
-    const v=vs.reduce((a,b)=>a.p<b.p?a:b),g=gsp(v.p);
-    const doors=[...new Set(m.variants.map(x=>x.d).filter(Boolean))].sort();
-    const opt=doors.length?doors.join("/")+" door · "+m.variants.length+" options":m.variants[0].c;
-    return `<button class="card" data-id="${m.id}" aria-label="${esc(m.brand+" "+m.name)} kholo">
-      <div class="ph"><img loading="lazy" decoding="async" src="${esc(v.imgs[0])}" alt="${esc(m.brand+" "+m.name)}"></div>
-      <div class="bd"><div class="br">${esc(m.brand)}</div><h3>${esc(m.name)}</h3><div class="opt">${esc(opt)}</div>
-      <div class="pr"><b>${inr(g)}</b> se shuru · <s>${inr(v.p)}</s></div>
-      <span class="save">${inr(v.p-g)} bachat (15% kam)</span></div></button>`}).join("");
-  grid.querySelectorAll(".card").forEach(c=>c.onclick=()=>openProduct(c.dataset.id));
-  const n=fBrand.size+(fMirror!=="any"?1:0)+(fColour?1:0)+(fSearch?1:0);
-  const fc=document.getElementById("fCount");fc.textContent=n;fc.style.display=n?"inline-block":"none";
+  document.getElementById("resultCount").textContent=list.length?list.length+" model dikh rahe hain":"";
+  if(!list.length){
+    body.innerHTML=inCat.length
+      ?'<div class="grid"><div class="empty"><b>Is filter mein koi model nahi mila.</b>Filter saaf karke phir dekho.<br><br><a href="#" id="clearF">Filter saaf karo ›</a></div></div>'
+      :'<div class="grid"><div class="empty"><b>'+esc(label)+' catalogue jald aa raha hai.</b>Jo chahiye, naam WhatsApp par bhej do — daam wahin mil jayega.<br><br><a href="https://wa.me/918969343308?text='+encodeURIComponent("Namaste, mujhe "+label+" chahiye.")+'" target="_blank" rel="noopener">WhatsApp karo ›</a></div></div>';
+    const cf=document.getElementById("clearF");if(cf)cf.onclick=e=>{e.preventDefault();document.getElementById("fClear").click()};
+    return;
+  }
+  body.innerHTML='<div class="grid">'+list.map(({m,vs})=>cardHTML(m,vs)).join("")+"</div>";
+  bindCards(body);
 }
 /* product sheet */
 const dlg=document.getElementById("product"),sheet=document.getElementById("sheet");
@@ -355,6 +423,7 @@ document.getElementById("fClear").onclick=()=>{fBrand.clear();fMirror="any";fCol
   document.querySelectorAll("#fMirror .chip").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v==="any"));
   document.querySelectorAll("#fSort .chip").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v==="pop"));
   document.getElementById("fColour").value="";document.getElementById("fSearch").value="";render()};
+if(location.hash.startsWith("#cat/")){const id=location.hash.slice(5);if(CATS.some(c=>c[0]===id)){view=id;cat=id}}
 render();
 /* reveal */
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.12});
