@@ -341,7 +341,7 @@ let view="home",cat=null,fBrand=new Set(),fMirror="any",fColour="",fSearch="",fS
 /* landing par sirf top model — baaki category ke andar */
 const TOP={wardrobes:["massif","joyce","milford"],"steel-almari":["godrej-slimline","godrej-storwel-m2","godrej-wardrobe-h1"],beds:["juno","godrej-hannah","godrej-irene"],cabinets:["helios"],mandir:["hc-helios-lotus-mandir", "hc-helios-mandir", "hc-helios-om-mandir"],"dressing-tables":["kosmo-adore-dressing", "kosmo-akira-dressing", "kosmo-alina-dressing"]};
 /* Out of Stock: Gyan kisi model ko out of stock bole to uski id is list mein jodo (jaise "juno"), stock wapas aaye to id hata do. Tag card, product page aur search teeno jagah apne aap dikhega. */
-const OUT_OF_STOCK=new Set([]);
+const OUT_OF_STOCK=new Set(["kosmo-blaze-bed","kosmo-mayflower-bed"]);
 const isOOS=m=>!!m.oos||OUT_OF_STOCK.has(m.id);
 const catsEl=document.getElementById("cats");
 CATS.forEach(([id,label])=>{const b=document.createElement("button");b.className="pill";b.textContent=label;b.dataset.cat=id;b.setAttribute("aria-pressed","false");b.onclick=()=>goCat(id);catsEl.appendChild(b)});
