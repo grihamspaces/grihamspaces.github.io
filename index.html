@@ -331,11 +331,11 @@ const MODELS=[{"id":"massif","name":"Massif Wardrobe","brand":"Nilkamal","cat":"
 const CATS=[["wardrobes","Wardrobes"],["steel-almari","Steel Almirah"],["beds","Beds"],["sofas","Sofas"],["mattresses","Mattresses"],["cabinets","Cabinets"],["mandir","Mandir / Pooja Corner"],["dressing-tables","Dressing Tables"],["shoe-racks","Shoe Racks"],["side-tables","Side Tables"],["coffee-tables","Coffee Tables"],["centre-tables","Centre Tables"],["study-tables","Study Tables"],["tv-units","TV Units"]];
 const inr=n=>"₹"+n.toLocaleString("en-IN");
 const METAL_BEDS=new Set(["flipkart-velor-bed","flipkart-vortex-bed","flipkart-studio-berlin-bed"]);
-const off=m=>!m?20:m.cat==="steel-almari"?25:(m.cat==="beds"&&METAL_BEDS.has(m.id))?32:20;
+const off=m=>!m?20:m.cat==="steel-almari"?25:(m.cat==="beds"&&METAL_BEDS.has(m.id))?40:20;
 const gsp=(p,m)=>Math.round(p*(1-off(m)/100)/100)*100-1;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ticker */
-const offers=["<b>Offers:</b> Christmas se New Year tak — Griham Spaces Price par up to 20% OFF","<span class='dot'></span><b>EMI uplabdh hai</b> Bajaj Finance ke through","Har product online daam se <b>20% kam</b>","<b>Steel Almirah</b> par online daam se <b>25% kam</b>","<b>Metal Beds</b> par online daam se <b>32% kam</b>"];
+const offers=["<b>Offers:</b> Christmas se New Year tak — Griham Spaces Price par up to 20% OFF","<span class='dot'></span><b>EMI uplabdh hai</b> Bajaj Finance ke through","Har product online daam se <b>20% kam</b>","<b>Steel Almirah</b> par online daam se <b>25% kam</b>","<b>Metal Beds</b> par online daam se <b>40% kam</b>"];
 document.getElementById("ticker").innerHTML=(offers.map(o=>"<span>"+o+"</span>").join("")).repeat(2);
 /* state */
 let view="home",cat=null,fBrand=new Set(),fMirror="any",fColour="",fSearch="",fSort="pop";
